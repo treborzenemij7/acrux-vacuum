@@ -1,5 +1,5 @@
-const VERSION = 'acrux-v1';   // Subir el número en cada cambio de interfaz
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
+const VERSION = 'acrux-v2';   // Subir el número en cada cambio de interfaz
+const SHELL = ['./', './index.html', './movil.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
