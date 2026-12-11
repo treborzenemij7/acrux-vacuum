@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACRUX Vacuum · Combustible</title>
+<meta name="theme-color" content="#08121C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#08121C;--panel:#163148;--text:#EEF4F8;--muted:#9FB6C7;--accent:#5FB3E6;--danger:#E26D6D;--warn:#F2C46D}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.hidden{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding:18px}
+.glass{background:linear-gradient(160deg,rgba(22,49,72,.75),rgba(8,18,28,.85));border:1px solid rgba(173,197,216,.18);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:16px;margin-top:14px}
+h1{font-size:21px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:8px;margin-top:6px}
+.tab{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(173,197,216,.25);background:transparent;color:var(--muted);font-size:15px;font-weight:600}
+.tab.on{background:var(--panel);color:var(--text);border-color:var(--accent)}
+label{display:block;margin:12px 0 6px;font-size:14px;color:var(--muted)}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(173,197,216,.25);background:#0C1B2A;color:var(--text);font-size:17px}
+.btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:700;margin-top:14px;background:var(--accent);color:#08121C;text-align:center;text-decoration:none}
+.btn.sec{background:transparent;color:var(--text);border:1px solid rgba(173,197,216,.35)}
+.btn.call{background:#1F6F43;color:#fff}
+.btn.small{width:auto;display:inline-block;padding:9px 14px;font-size:14px;margin:0}
+.btn:disabled{opacity:.5}
+.msg{font-size:14px;min-height:20px;margin-top:10px}
+.err{color:var(--danger)}
+.ok{color:#6BCB8B}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px}
+.check input{width:24px;height:24px}
+.kpi{display:flex;gap:10px;margin-top:10px}
+.kpi div{flex:1;background:rgba(8,18,28,.6);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px}
+.rec{padding:12px 0;border-bottom:1px solid rgba(173,197,216,.12);font-size:14px}
+.rec:last-child{border-bottom:0}
+.badge{font-size:12px;padding:3px 8px;border-radius:99px;background:rgba(95,179,230,.15);color:var(--accent)}
+.pend{color:var(--warn);font-size:12px}
+#photoPrev{width:100%;border-radius:12px;margin-top:10px;display:none}
+details summary{cursor:pointer;color:var(--muted);margin-top:14px;font-size:14px}
+.bar{font-size:13px;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== LOGIN ===== -->
+  <section id="login">
+    <h1>ACRUX Vacuum</h1>
+    <div class="muted">Control de combustible · flota vacuum</div>
+
+    <div class="glass">
+      <div class="tabs">
+        <button class="tab on" data-role="supervisor" onclick="setRole('supervisor')">Supervisor</button>
+        <button class="tab" data-role="admin" onclick="setRole('admin')">Administrador</button>
+      </div>
+      <label for="u">Usuario</label>
+      <input id="u" autocomplete="username" autocapitalize="characters">
+      <label for="p">Clave</label>
+      <input id="p" type="password" autocomplete="current-password">
+      <button class="btn" onclick="login()">Entrar</button>
+      <div id="loginMsg" class="msg err"></div>
+
+      <details>
+        <summary>Ajustes del servidor</summary>
+        <label for="apiUrl">URL de la aplicación web (termina en /exec)</label>
+        <input id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <button class="btn sec" onclick="guardarUrl()">Guardar</button>
+        <div id="urlMsg" class="msg"></div>
+      </details>
+    </div>
+
+    <div id="installBox" class="glass hidden">
+      <div class="row">
+        <div><b>Instalar en este teléfono</b><div class="muted">Abre sin señal y como app.</div></div>
+        <button class="btn small" onclick="instalar()">Instalar</button>
+      </div>
+      <div id="iosHint" class="muted hidden" style="margin-top:8px">En iPhone: Compartir → "Agregar a inicio".</div>
+    </div>
+  </section>
+
+  <!-- ===== APP ===== -->
+  <section id="app" class="hidden">
+    <div class="row">
+      <div>
+        <h1 id="who">—</h1>
+        <div class="bar" id="status">—</div>
+      </div>
+      <button class="btn sec small" onclick="logout(false)">Cerrar sesión</button>
+    </div>
+
+    <a id="linkPanel" class="btn sec hidden" href="index.html">Panel administrativo</a>
+
+    <div class="glass">
+      <h2>Registrar carga de combustible</h2>
+      <label for="truck">Camión</label>
+      <select id="truck" onchange="cambiarCamion()"></select>
+
+      <label for="liters">Litros</label>
+      <input id="liters" type="number" inputmode="decimal" min="0" step="0.1">
+
+      <label class="check"><input id="full" type="checkbox"> Tanque lleno</label>
+
+      <label for="ticket">N.º de ticket (opcional)</label>
+      <input id="ticket" inputmode="numeric">
+
+      <label for="photo">Foto del ticket</label>
+      <input id="photo" type="file" accept="image/*" capture="environment">
+      <img id="photoPrev" alt="Vista previa del ticket">
+
+      <button class="btn" id="btnGuardar" onclick="guardarCarga()">Guardar carga</button>
+      <div id="fuelMsg" class="msg"></div>
+    </div>
+
+    <div class="glass">
+      <h2>Cargas del camión seleccionado</h2>
+      <div class="kpi">
+        <div><b id="kLitros">0</b>litros</div>
+        <div><b id="kCargas">0</b>cargas</div>
+        <div><b id="kPend">0</b>pendientes</div>
+      </div>
+      <div id="list" style="margin-top:10px"></div>
+    </div>
+
+    <a class="btn call" href="tel:+5804224051000">Llamar al Supervisor</a>
+
+    <details>
+      <summary>Ajustes del servidor</summary>
+      <label for="apiUrl2">URL de la aplicación web</label>
+      <input id="apiUrl2">
+      <button class="btn sec" onclick="guardarUrl(true)">Guardar</button>
+      <div id="urlMsg2" class="msg"></div>
+    </details>
+  </section>
+</div>
+
+<script>
+const KEY_URL = 'acrux_api_url', KEY_PEND = 'acrux_pending', KEY_CACHE = 'acrux_cache', KEY_TRUCK = 'acrux_truck';
+const S = { role: 'supervisor', user: '', token: '', flota: [], fuel: [] };
+let photoData = '';
+const $ = id => document.getElementById(id);
+
+/* ---------- Utilidades de almacenamiento ---------- */
+const apiUrl = () => (localStorage.getItem(KEY_URL) || '').trim();
+const pending = () => JSON.parse(localStorage.getItem(KEY_PEND) || '[]');
+function savePending(p) { localStorage.setItem(KEY_PEND, JSON.stringify(p)); }
+
+/* ---------- Red ---------- */
+async function apiGet(params) {
+  const qs = new URLSearchParams({ ...params, token: S.token });
+  const j = await (await fetch(apiUrl() + '?' + qs)).json();
+  if (!j.ok) throw new Error(j.error);
+  return j;
+}
+async function apiPost(body) {
+  const j = await (await fetch(apiUrl(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...body, token: S.token })
+  })).json();
+  if (!j.ok) throw new Error(j.error);
+  return j;
+}
+const esErrorDeRed = e => e instanceof TypeError;
+const esSesionExpirada = e => /Sesión/.test(e.message);
+
+/* ---------- Login ---------- */
+function setRole(r) {
+  S.role = r;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.role === r));
+  $('loginMsg').textContent = '';
+}
+
+async function login() {
+  $('loginMsg').textContent = '';
+  if (!apiUrl()) { $('loginMsg').textContent = 'Configure primero la URL del servidor en Ajustes.'; return; }
+  try {
+    const r = await fetch(apiUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'login', role: S.role, user: $('u').value.trim(), pass: $('p').value })
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    S.token = j.token; S.role = j.session.role; S.user = j.session.user;
+    sessionStorage.setItem('acrux_s', JSON.stringify({ token: S.token, role: S.role, user: S.user }));
+    $('p').value = '';
+    mostrarApp();
+    await syncWithCloud();
+  } catch (e) {
+    $('loginMsg').textContent = esErrorDeRed(e)
+      ? 'No se pudo conectar. Revise su señal o la URL en Ajustes.'
+      : e.message;
+  }
+}
+
+function mostrarApp() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('who').textContent = 'Hola, ' + S.user;
+  $('linkPanel').classList.toggle('hidden', S.role !== 'admin');
+  $('apiUrl2').value = apiUrl();
+}
+
+function logout(expirada, msg) {
+  S.token = ''; S.user = ''; S.flota = []; S.fuel = [];
+  sessionStorage.removeItem('acrux_s');
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('loginMsg').textContent = msg || (expirada ? 'Sesión expirada. Inicie sesión de nuevo.' : '');
+}
+
+function guardarUrl(desdeApp) {
+  const v = (desdeApp ? $('apiUrl2') : $('apiUrl')).value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)) {
+    (desdeApp ? $('urlMsg2') : $('urlMsg')).textContent = 'La URL debe empezar por https://script.google.com y terminar en /exec';
+    return;
+  }
+  localStorage.setItem(KEY_URL, v);
+  $('apiUrl').value = v; $('apiUrl2').value = v;
+  (desdeApp ? $('urlMsg2') : $('urlMsg')).textContent = 'Guardada en este teléfono.';
+}
+
+/* ---------- Sincronización híbrida ---------- */
+async function syncWithCloud() {
+  if (!S.token) return;
+  if (!navigator.onLine) { cargarCache(); pintar(); setStatus('Sin señal · datos locales'); return; }
+  try {
+    // 1. Enviar lo pendiente guardado sin señal
+    const restantes = [];
+    for (const item of pending()) {
+      try { await apiPost(item); }
+      catch (e) { if (esSesionExpirada(e)) throw e; restantes.push(item); }
+    }
+    savePending(restantes);
+
+    // 2. Descargar datos frescos
+    const [f, c] = await Promise.all([
+      apiGet({ action: 'list', sheet: 'Flota' }),
+      apiGet({ action: 'list', sheet: 'Combustible' })
+    ]);
+    S.flota = f.rows; S.fuel = c.rows;
+    localStorage.setItem(KEY_CACHE, JSON.stringify({ flota: S.flota, fuel: S.fuel }));
+    setStatus('Sincronizado ' + new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }));
+  } catch (e) {
+    if (esSesionExpirada(e)) return logout(true);
+    cargarCache();
+    setStatus(esErrorDeRed(e) ? 'Sin señal · datos locales' : 'Error: ' + e.message);
+  }
+  pintar();
+}
+
+function cargarCache() {
+  const c = JSON.parse(localStorage.getItem(KEY_CACHE) || '{"flota":[],"fuel":[]}');
+  S.flota = c.flota; S.fuel = c.fuel;
+}
+
+function setStatus(t) {
+  const n = pending().length;
+  $('status').textContent = t + (n ? ' · pendientes: ' + n : '');
+}
+
+/* ---------- Render ---------- */
+function pintar() {
+  renderCamiones();
+  renderLista();
+  setStatus($('status').textContent.split(' · pendientes')[0] || 'Listo');
+}
+
+function renderCamiones() {
+  const sel = $('truck');
+  const previo = localStorage.getItem(KEY_TRUCK) || sel.value;
+  sel.innerHTML = S.flota.length
+    ? S.flota.map(t => `<option value="${t.id}">${t.code} · ${t.placa || 's/placa'}</option>`).join('')
+    : '<option value="">Sin camiones cargados</option>';
+  if (S.flota.some(t => t.id === previo)) sel.value = previo;
+}
+
+function cambiarCamion() {
+  localStorage.setItem(KEY_TRUCK, $('truck').value);
+  renderLista();
+}
+
+function renderLista() {
+  const truck = $('truck').value;
+  const pendIds = new Set(pending().filter(i => i.sheet === 'Combustible').map(i => i.record.id));
+  const cargas = S.fuel
+    .filter(r => String(r.truckId) === String(truck))
+    .sort((a, b) => (String(b.date) + String(b.time)).localeCompare(String(a.date) + String(a.time)));
+
+  const litros = cargas.reduce((s, r) => s + Number(r.liters || 0), 0);
+  $('kLitros').textContent = litros.toFixed(1);
+  $('kCargas').textContent = cargas.length;
+  $('kPend').textContent = pending().filter(i => i.record && i.record.truckId === truck).length;
+
+  $('list').innerHTML = cargas.length ? cargas.map(r => `
+    <div class="rec">
+      <div class="row">
+        <b>${r.date} ${String(r.time).slice(0, 5)}</b>
+        <span class="badge">${Number(r.liters).toFixed(1)} L</span>
+      </div>
+      <div class="muted">
+        ${String(r.fullTank).toUpperCase() === 'SI' ? 'Tanque lleno' : 'Carga parcial'}
+        ${r.ticketCode ? ' · Ticket ' + r.ticketCode : ''}
+        ${r.ticketUrl ? ' · <a href="' + r.ticketUrl + '" target="_blank" style="color:#5FB3E6">ver foto</a>' : ''}
+      </div>
+      ${pendIds.has(r.id) ? '<div class="pend">Pendiente de enviar</div>' : ''}
+    </div>`).join('')
+    : '<div class="muted">Sin cargas registradas para este camión.</div>';
+}
+
+/* ---------- Registrar carga ---------- */
+$('photo').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    photoData = await comprimir(f, 1280, 0.6);
+    $('photoPrev').src = photoData;
+    $('photoPrev').style.display = 'block';
+  } catch (err) { $('fuelMsg').className = 'msg err'; $('fuelMsg').textContent = err.message; }
+});
+
+function comprimir(file, maxLado, calidad) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxLado / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', calidad));
+    };
+    img.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    img.src = url;
+  });
+}
+
+function msgFuel(t, ok) { $('fuelMsg').className = 'msg ' + (ok ? 'ok' : 'err'); $('fuelMsg').textContent = t; }
+
+function limpiarFormulario() {
+  $('liters').value = ''; $('full').checked = false; $('ticket').value = '';
+  $('photo').value = ''; photoData = '';
+  $('photoPrev').style.display = 'none'; $('photoPrev').removeAttribute('src');
+}
+
+async function guardarCarga() {
+  const truck = $('truck').value;
+  const litros = parseFloat($('liters').value);
+  if (!truck) return msgFuel('Seleccione un camión.', false);
+  if (!(litros > 0)) return msgFuel('Ingrese los litros cargados.', false);
+
+  const ahora = new Date();
+  const item = {
+    action: 'upsert', sheet: 'Combustible',
+    record: {
+      id: 'C' + Date.now(),
+      truckId: truck,
+      date: ahora.toISOString().slice(0, 10),
+      time: ahora.toTimeString().slice(0, 5),
+      liters: litros,
+      fullTank: $('full').checked ? 'SI' : 'NO',
+      ticketCode: $('ticket').value.trim(),
+      ticketImage: photoData
+    }
+  };
+
+  $('btnGuardar').disabled = true;
+  try {
+    await apiPost(item);
+    msgFuel('Carga guardada en la nube.', true);
+  } catch (e) {
+    if (esSesionExpirada(e)) return logout(true);
+    if (esErrorDeRed(e) || !navigator.onLine) {
+      savePending([...pending(), item]);
+      msgFuel('Sin señal: guardada en el teléfono. Se enviará al recuperar conexión.', true);
+    } else {
+      msgFuel('No se guardó: ' + e.message, false);
+      $('btnGuardar').disabled = false;
+      return;
+    }
+  }
+  limpiarFormulario();
+  $('btnGuardar').disabled = false;
+  await syncWithCloud();
+}
+
+/* ---------- Instalación PWA ---------- */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  $('installBox').classList.remove('hidden');
+});
+function instalar() {
+  if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; $('installBox').classList.add('hidden'); }
+}
+const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const yaInstalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (esIOS && !yaInstalada) { $('installBox').classList.remove('hidden'); $('iosHint').classList.remove('hidden'); }
+
+/* ---------- Arranque ---------- */
+window.addEventListener('online', () => syncWithCloud());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+(function arrancar() {
+  $('apiUrl').value = apiUrl();
+  const s = JSON.parse(sessionStorage.getItem('acrux_s') || 'null');
+  if (s && s.token) {
+    S.token = s.token; S.role = s.role; S.user = s.user;
+    mostrarApp();
+    cargarCache(); pintar();
+    syncWithCloud();
+  }
+})();
+</script>
+</body>
+</html>
